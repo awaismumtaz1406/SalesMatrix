@@ -59,7 +59,7 @@ app.get('/api/health', (req: Request, res: Response) => {
   res.json({
     status: 'ok',
     model: NANO_BANANA_MODEL,
-    hasApiKey: !!process.env.GEMINI_API_KEY,
+    
   });
 });
 
@@ -165,7 +165,7 @@ CRITICAL CONSTRAINT: Absolutely NO people, no humans, no faces, no hands, no fin
 
     if (!generatedImageUrl) {
       return res.status(500).json({
-        error: 'Nano-Banana model did not return image data. ' + (textResponse || 'Please try again.'),
+        error: 'Image generation returned no image. Please try again.',
       });
     }
 
@@ -175,7 +175,7 @@ CRITICAL CONSTRAINT: Absolutely NO people, no humans, no faces, no hands, no fin
       textNotes: textResponse,
     });
   } catch (error: any) {
-    console.error('Error generating master product image:', error);
+    console.error('Master product image generation failed');
     res.status(500).json({
       error: 'Generation failed',
     });
@@ -326,7 +326,7 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
       aspectRatio: targetAspectRatio,
     });
   } catch (error: any) {
-    console.error(`Error generating image for medium ${req.body.mediumKey}:`, error);
+    console.error('Medium image generation failed');
     res.status(500).json({
       error: 'Generation failed',
     });
@@ -385,7 +385,7 @@ Respond ONLY with valid JSON.`;
 
     res.json(copyData);
   } catch (error: any) {
-    console.error('Error generating ad copy:', error);
+    console.error('Ad copy generation failed');
     res.status(500).json({
       error: 'Generation failed',
     });
@@ -445,7 +445,7 @@ Respond ONLY with valid JSON.`;
         },
       });
     } catch (modelErr) {
-      console.warn('COPY_TEXT_MODEL failed, attempting fallback model:', modelErr);
+      console.warn('Primary text model failed; attempting fallback');
       response = await ai.models.generateContent({
         model: FALLBACK_TEXT_MODEL,
         contents: prompt,
@@ -512,7 +512,7 @@ Respond ONLY with valid JSON.`;
 
     res.json(data);
   } catch (error: any) {
-    console.error('Error in generate-taglines, providing curated brand taglines:', error);
+    console.error('Tagline generation failed; using curated fallback');
     res.json({
       taglines: [
         {
