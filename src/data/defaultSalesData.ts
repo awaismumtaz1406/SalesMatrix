@@ -1543,7 +1543,7 @@ export const enrichRecord = (record: any): SalesRecord => {
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const month = `${monthNames[monthIdx]} ${year}`;
 
-  const sales = Number(record.sales) || (Number(record.quantity || 1) * Number(record.unitPrice || 0) * (1 - (Number(record.discount) || 0)));
+  const sales = Number(record.sales ?? (Number(record.quantity ?? 1) * Number(record.unitPrice ?? 0) * (1 - Number(record.discount ?? 0))));
   const cost = Number(record.cogs !== undefined ? record.cogs : (record.cost !== undefined ? record.cost : (sales * 0.52)));
   const grossProfit = Number(record.grossProfit !== undefined ? record.grossProfit : (sales - cost));
   
@@ -1575,8 +1575,8 @@ export const enrichRecord = (record: any): SalesRecord => {
     subCategory: String(record.subCategory || 'Standard'),
     productName: String(record.productName || 'Standard Product'),
     salesRep: String(record.salesRep || 'Direct Sales'),
-    quantity: Number(record.quantity) || 1,
-    unitPrice: Number(record.unitPrice) || sales,
+    quantity: Number(record.quantity ?? 1),
+    unitPrice: Number(record.unitPrice ?? sales),
     discount: Number(record.discount) || 0,
     sales: Math.round(sales * 100) / 100,
     cost: Math.round(cost * 100) / 100,
