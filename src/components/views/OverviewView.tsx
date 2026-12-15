@@ -14,6 +14,8 @@ interface OverviewViewProps {
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({records, currentUser, onOpenAiInsights, onRequireAuth}) => {
+  const [revenueChange, setRevenueChange] = useState(0);
+  const [costChange, setCostChange] = useState(0);
   const [region, setRegion] = useState('');
   const [category, setCategory] = useState('');
   const [metric, setMetric] = useState<'sales' | 'profit'>('sales');
@@ -23,6 +25,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({records, currentUser,
   const activeCategory = categories.includes(category) ? category : '';
   const scoped = useMemo(() => records.filter(r => (!activeRegion || r.region === activeRegion) && (!activeCategory || r.category === activeCategory)), [records, activeRegion, activeCategory]);
   const kpi = useMemo(() => calculateKPISummary(scoped), [scoped]);
+  const projectedRevenue = kpi.totalSales * (1 + revenueChange / 100);
+  const projectedCosts = kpi.cogs * (1 + costChange / 100);
+  const projectedProfit = projectedRevenue - projectedCosts - kpi.operatingExpenses;
   const timeline = useMemo(() => getMonthlyTimeline(scoped), [scoped]);
   const regional = useMemo(() => getRegionalBreakdown(scoped), [scoped]);
   const categoryData = useMemo(() => getCategoryBreakdown(scoped), [scoped]);
@@ -53,6 +58,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({records, currentUser,
       <div className={panel}><h3 className="font-semibold text-lg">Profit bridge</h3><p className="text-xs text-[#52635a] mb-4">From revenue to net earnings</p>{[['Revenue',kpi.totalSales],['Less: direct costs',-kpi.cogs],['Gross profit',kpi.grossProfit],['Less: operating costs',-kpi.operatingExpenses],['Net profit',kpi.netProfit]].map(([label,value])=><div key={label} className="flex justify-between gap-2 border-b border-[#e4e8e3] py-3 text-sm"><span>{label}</span><strong className="tabular-nums">{formatCurrency(Number(value))}</strong></div>)}<p className="mt-4 text-xs text-[#52635a]">Operating expenses may include dataset estimates.</p></div>
     </div>
     <div className="grid md:grid-cols-2 gap-4">{[{title:'Regional revenue',items:regional.map(r=>({name:r.region,sales:r.sales})),select:setRegion},{title:'Category revenue',items:categoryData.map(c=>({name:c.category,sales:c.sales})),select:setCategory}].map(group=><div className={panel} key={group.title}><h3 className="font-semibold text-lg">{group.title}</h3><p className="text-xs text-[#52635a] mb-3">Select a row to drill down in this overview</p>{group.items.map(item=><button key={item.name} onClick={()=>group.select(item.name)} className="w-full text-left py-2 hover:bg-[#f0f5ef] focus-visible:outline-2"><span className="flex justify-between gap-2 text-sm"><span>{item.name}</span><strong>{formatCurrency(item.sales)}</strong></span><span className="block h-1.5 bg-[#e4e8e3] mt-2 rounded"><span className="block h-full rounded bg-[#226a52]" style={{width: Math.max(0,Math.min(100,kpi.totalSales>0?item.sales/kpi.totalSales*100:0))+'%'}}/></span></button>)}</div>)}</div>
+    <div className={panel}>
+      <h3 className="font-semibold text-lg">What-if scenario</h3>
+      <p className="text-sm text-[#52635a] mb-4">Illustrative sensitivity analysis, not a forecast. Operating expenses stay fixed; revenue and direct costs vary independently.</p>
+      <div className="grid md:grid-cols-2 gap-4">
+        <label className="grid gap-2 text-sm">Revenue change: {revenueChange}%<input type="range" min={-50} max={50} step={1} value={revenueChange} onChange={e=>setRevenueChange(Number(e.target.value))}/></label>
+        <label className="grid gap-2 text-sm">Direct cost change: {costChange}%<input type="range" min={-50} max={50} step={1} value={costChange} onChange={e=>setCostChange(Number(e.target.value))}/></label>
+      </div>
+      <div className="grid sm:grid-cols-3 gap-3 mt-4" aria-live="polite">{[['Scenario revenue',projectedRevenue],['Scenario net profit',projectedProfit],['Net profit change',projectedProfit-kpi.netProfit]].map(([label,value])=><div key={label} className="border-t border-[#dce3dc] pt-3"><p className="text-sm">{label}</p><strong className="text-xl tabular-nums">{formatCurrency(Number(value))}</strong></div>)}</div>
+      <button className={control+' mt-4'} onClick={()=>{setRevenueChange(0);setCostChange(0);}}>Reset scenario</button>
+    </div>
     <div className={panel}><h3 className="font-semibold text-lg mb-3">Account executive performance</h3><div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-[#52635a]"><tr><th className="py-2">Executive</th><th>Revenue</th><th>Gross margin</th></tr></thead><tbody>{reps.map(rep=><tr key={rep.name} className="border-t border-[#e4e8e3]"><td className="py-3">{rep.name}</td><td>{formatCurrency(rep.sales)}</td><td>{formatPercent(rep.margin)}</td></tr>)}</tbody></table></div></div>
     </>}
   </section>;
