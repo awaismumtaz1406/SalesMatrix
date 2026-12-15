@@ -248,7 +248,7 @@ export const getMonthlyTimeline = (records: SalesRecord[]) => {
       };
     }
     map[key].sales += r.sales;
-    map[key].profit += r.profit;
+    map[key].profit += (r.sales - (r.cogs ?? r.cost ?? 0));
     map[key].orders += 1;
     map[key].quantity += r.quantity;
   });
@@ -269,7 +269,7 @@ export const getCategoryBreakdown = (records: SalesRecord[]) => {
       map[r.category] = { category: r.category, sales: 0, profit: 0, quantity: 0, deals: 0 };
     }
     map[r.category].sales += r.sales;
-    map[r.category].profit += r.profit;
+    map[r.category].profit += (r.sales - (r.cogs ?? r.cost ?? 0));
     map[r.category].quantity += r.quantity;
     map[r.category].deals += 1;
   });
@@ -293,7 +293,7 @@ export const getRegionalBreakdown = (records: SalesRecord[]) => {
       map[r.region] = { region: r.region, sales: 0, profit: 0, deals: 0, topCountry: '', countries: {} };
     }
     map[r.region].sales += r.sales;
-    map[r.region].profit += r.profit;
+    map[r.region].profit += (r.sales - (r.cogs ?? r.cost ?? 0));
     map[r.region].deals += 1;
     map[r.region].countries[r.country] = (map[r.region].countries[r.country] || 0) + r.sales;
   });
@@ -349,7 +349,7 @@ export const getSalesRepLeaderboard = (records: SalesRecord[]) => {
     }
     const rep = map[r.salesRep];
     rep.sales += r.sales;
-    rep.profit += r.profit;
+    rep.profit += (r.sales - (r.cogs ?? r.cost ?? 0));
     rep.deals += 1;
     rep.totalDiscount += r.discount || 0;
     rep.categories[r.category] = (rep.categories[r.category] || 0) + r.sales;
@@ -389,7 +389,7 @@ export const getScatterCorrelationData = (records: SalesRecord[]) => {
     discount: Math.round((r.discount || 0) * 1000) / 10,
     profitMargin: Math.round((r.profitMargin || 0) * 10) / 10,
     sales: Math.round(r.sales),
-    profit: Math.round(r.profit),
+    profit: Math.round(r.sales - (r.cogs ?? r.cost ?? 0)),
     quantity: r.quantity
   }));
 };
@@ -411,7 +411,7 @@ export const getRegionCategoryMatrix = (records: SalesRecord[]) => {
   records.forEach(r => {
     if (matrix[r.region] && matrix[r.region][r.category]) {
       matrix[r.region][r.category].sales += r.sales;
-      matrix[r.region][r.category].profit += r.profit;
+      matrix[r.region][r.category].profit += (r.sales - (r.cogs ?? r.cost ?? 0));
       matrix[r.region][r.category].count += 1;
     }
   });
@@ -528,21 +528,21 @@ export const parseCsvToRecords = (csvString: string): { records: SalesRecord[]; 
     return undefined;
   };
 
-  const cleanNum = (val: any): number => {
-    if (typeof val === 'number') return val;
-    if (!val) return 0;
+  const cleanNum = (val: any): number | undefined => {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : undefined;
+    if (val == null || String(val).trim() === '') return undefined;
     const str = String(val).replace(/[\$,]/g, '').trim();
-    const num = parseFloat(str);
-    return isNaN(num) ? 0 : num;
+    const num = Number(str);
+    return Number.isFinite(num) ? num : undefined;
   };
 
   const parsed = (result.data as any[]).map((row, idx) => {
     const rawSales = cleanNum(mapField(row, ['sales', 'revenue', 'total', 'amount', 'total sales']));
-    const rawQty = cleanNum(mapField(row, ['quantity', 'qty', 'units', 'count'])) || 1;
-    const rawPrice = cleanNum(mapField(row, ['unit price', 'price', 'unit_price', 'unitprice'])) || (rawSales > 0 ? rawSales / rawQty : 100);
-    const rawCost = cleanNum(mapField(row, ['cost', 'cogs', 'unit cost'])) || (rawSales * 0.55);
-    const rawProfit = cleanNum(mapField(row, ['profit', 'net profit', 'margin $'])) || (rawSales - rawCost);
-    const rawDiscount = cleanNum(mapField(row, ['discount', 'discount %', 'discount_rate'])) || 0;
+    const rawQty = cleanNum(mapField(row, ['quantity', 'qty', 'units', 'count'])) ?? 1;
+    const rawPrice = cleanNum(mapField(row, ['unit price', 'price', 'unit_price', 'unitprice'])) ?? (rawSales !== undefined && rawQty !== 0 ? rawSales / rawQty : 0);
+    const rawCost = cleanNum(mapField(row, ['cost', 'cogs', 'unit cost'])) ?? ((rawSales ?? rawQty * rawPrice) * 0.55);
+    const rawProfit = cleanNum(mapField(row, ['profit', 'net profit', 'margin $'])) ?? ((rawSales ?? rawQty * rawPrice) - rawCost);
+    const rawDiscount = cleanNum(mapField(row, ['discount', 'discount %', 'discount_rate'])) ?? 0;
     
     // Normalize discount to 0..1 if given as percentage 0..100
     const normalizedDiscount = rawDiscount > 1 ? rawDiscount / 100 : rawDiscount;
@@ -561,7 +561,8 @@ export const parseCsvToRecords = (csvString: string): { records: SalesRecord[]; 
       quantity: rawQty,
       unitPrice: rawPrice,
       discount: normalizedDiscount,
-      sales: rawSales > 0 ? rawSales : (rawQty * rawPrice * (1 - normalizedDiscount)),
+      sales: rawSales ?? (rawQty * rawPrice * (1 - normalizedDiscount)),
+      operatingExpenses: cleanNum(mapField(row, ['operating expenses', 'opex', 'expenses'])),
       cost: rawCost,
       profit: rawProfit,
       paymentMethod: mapField(row, ['payment method', 'payment', 'method', 'terms']) || 'Wire Transfer',
