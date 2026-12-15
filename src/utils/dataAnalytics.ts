@@ -31,7 +31,7 @@ export const formatNumber = (val: number): string => {
 };
 
 export const formatPercent = (val: number): string => {
-  return `${val.toFixed(1)}%`;
+  return Number.isFinite(val) ? `${val.toFixed(1)}%` : 'N/A';
 };
 
 // Filter records based on active dashboard filters
@@ -114,7 +114,7 @@ export const calculateKPISummary = (records: SalesRecord[]): KPISummary => {
       topCategory: { name: 'N/A', sales: 0, share: 0 },
       topRegion: { name: 'N/A', sales: 0, share: 0 },
       topSalesRep: { name: 'N/A', sales: 0, deals: 0 },
-      salesGrowthYoY: 0
+      salesGrowthYoY: Number.NaN
     };
   }
 
@@ -131,11 +131,11 @@ export const calculateKPISummary = (records: SalesRecord[]): KPISummary => {
 
   const totalUnits = records.reduce((acc, r) => acc + (r.quantity || 0), 0);
   const totalDiscount = records.reduce((acc, r) => acc + (r.discount || 0), 0);
-  const totalOrders = records.length;
+  const totalOrders = new Set(records.map(r => r.orderId)).size;
 
   const overallMargin = grossMargin;
   const avgOrderValue = totalOrders > 0 ? totalSales / totalOrders : 0;
-  const avgDiscount = totalOrders > 0 ? (totalDiscount / totalOrders) * 100 : 0;
+  const avgDiscount = totalOrders > 0 ? (totalDiscount / records.length) * 100 : 0;
 
   // Top Category
   const categorySalesMap: Record<string, number> = {};
@@ -183,10 +183,16 @@ export const calculateKPISummary = (records: SalesRecord[]): KPISummary => {
     }
   }
 
-  // YoY estimate (2024 vs 2025 annualized run-rate)
-  const sales2024 = records.filter(r => r.year === 2024).reduce((sum, r) => sum + r.sales, 0);
-  const sales2025 = records.filter(r => r.year === 2025).reduce((sum, r) => sum + r.sales, 0);
-  const salesGrowthYoY = sales2024 > 0 && sales2025 > 0 ? ((sales2025 * 4 - sales2024) / sales2024) * 100 : 18.4;
+  // Compare matching observed calendar months in consecutive years.
+  const years = [...new Set(records.map(r => r.year))].sort((a,b) => b-a);
+  const latest = years[0];
+  const current = records.filter(r => r.year === latest);
+  const previous = records.filter(r => r.year === latest - 1);
+  const months = new Set(previous.map(r => r.orderDate.slice(5,7)));
+  const common = new Set(current.map(r => r.orderDate.slice(5,7)).filter(m => months.has(m)));
+  const priorSales = previous.filter(r => common.has(r.orderDate.slice(5,7))).reduce((sum,r) => sum+r.sales,0);
+  const currentSales = current.filter(r => common.has(r.orderDate.slice(5,7))).reduce((sum,r) => sum+r.sales,0);
+  const salesGrowthYoY = priorSales > 0 ? (currentSales-priorSales)/priorSales*100 : Number.NaN;
 
   return {
     totalSales,
@@ -230,7 +236,7 @@ export const getMonthlyTimeline = (records: SalesRecord[]) => {
   const sorted = [...records].sort((a, b) => new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime());
 
   sorted.forEach(r => {
-    const key = r.month;
+    const key = r.orderDate.substring(0, 7);
     if (!map[key]) {
       map[key] = {
         month: key,
