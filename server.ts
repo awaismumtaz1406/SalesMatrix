@@ -328,7 +328,7 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error(`Error generating image for medium ${req.body.mediumKey}:`, error);
     res.status(500).json({
-      error: 'Generation failed'} shot with Nano-Banana`,
+      error: 'Generation failed',
     });
   }
 });
