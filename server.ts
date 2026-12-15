@@ -15,7 +15,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: '50mb' }));
+app.disable('x-powered-by');
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+app.use(express.json({ limit: '4mb' }));
 
 const getGeminiClient = () => {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -66,6 +68,10 @@ app.post('/api/analyze-data', async (req: Request, res: Response) => {
   try {
     const { summary, question, sampleCount, topCategory, topRegion, topSalesRep } = req.body || {};
     
+    if (!summary || typeof summary !== 'object' || !['totalSales','cogs','grossProfit','operatingExpenses','netProfit','grossMargin','netMargin','opexRatio','avgOrderValue','totalOrders','totalUnits'].every(key => typeof summary[key] === 'number' && Number.isFinite(summary[key])) || (question !== undefined && (typeof question !== 'string' || question.length > 4000))) {
+      return res.status(400).json({ error: 'Invalid financial summary or question' });
+    }
+    let source = 'gemini';
     let analysis = '';
     try {
       const ai = getGeminiClient();
@@ -94,19 +100,20 @@ Format your response as an executive briefing with concise, high-impact bullet p
       });
       analysis = response.text || '';
     } catch (e: any) {
-      console.warn('Gemini analyze fallback:', e.message);
-      analysis = `### Executive P&L Financial Briefing\n\n` +
+      console.warn('Gemini analysis unavailable');
+      source = 'local-summary';
+      analysis = `### Local financial summary (AI unavailable)\n\n` +
         `• **1. Total Sales**: Closed **$${summary?.totalSales?.toLocaleString()}** across **${summary?.totalOrders}** contracts.\n` +
         `• **2. Cost of Goods Sold (COGS)**: **$${summary?.cogs?.toLocaleString()}** representing direct delivery and unit licensing.\n` +
         `• **3. Gross Profit**: **$${summary?.grossProfit?.toLocaleString()}** delivering a **${summary?.grossMargin?.toFixed(1)}%** gross margin.\n` +
         `• **4. Operating Expenses (OPEX)**: **$${summary?.operatingExpenses?.toLocaleString()}** invested across sales, marketing, and distribution.\n` +
         `• **5. Net Profit (Bottom Line)**: Retained **$${summary?.netProfit?.toLocaleString()}** with a **${summary?.netMargin?.toFixed(1)}%** net profit margin.\n\n` +
-        `• **Tactical Recommendation**: Maintain current discount discipline under 10% to protect gross margin while optimizing SG&A expenses to scale net bottom-line retention.`;
+        `• **Tactical Recommendation**: Review discount and operating expense trends before setting targets.`;
     }
 
-    res.json({ analysis });
+    res.json({ analysis, source });
   } catch (error: any) {
-    res.status(500).json({ error: error.message || 'Analysis failed' });
+    res.status(500).json({ error: 'Analysis failed' });
   }
 });
 
@@ -170,7 +177,7 @@ CRITICAL CONSTRAINT: Absolutely NO people, no humans, no faces, no hands, no fin
   } catch (error: any) {
     console.error('Error generating master product image:', error);
     res.status(500).json({
-      error: error.message || 'Failed to generate master product shot with Nano-Banana',
+      error: 'Generation failed',
     });
   }
 });
@@ -321,7 +328,7 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error(`Error generating image for medium ${req.body.mediumKey}:`, error);
     res.status(500).json({
-      error: error.message || `Failed to generate ${req.body.mediumKey} shot with Nano-Banana`,
+      error: 'Generation failed'} shot with Nano-Banana`,
     });
   }
 });
@@ -380,7 +387,7 @@ Respond ONLY with valid JSON.`;
   } catch (error: any) {
     console.error('Error generating ad copy:', error);
     res.status(500).json({
-      error: error.message || 'Failed to generate ad copy',
+      error: 'Generation failed',
     });
   }
 });
@@ -527,6 +534,12 @@ Respond ONLY with valid JSON.`;
       ]
     });
   }
+});
+
+app.use('/api', (_req, res) => { res.status(404).json({ error: 'API route not found' }); });
+app.use((err: any, _req: Request, res: Response, _next: express.NextFunction) => {
+  const status = err.type === 'entity.too.large' ? 413 : err.type === 'entity.parse.failed' ? 400 : 500;
+  res.status(status).json({ error: status === 413 ? 'Request too large' : status === 400 ? 'Invalid JSON' : 'Internal server error' });
 });
 
 // Serve frontend with Vite middlewares in dev, or dist in prod
