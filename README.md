@@ -183,3 +183,10 @@ USING (auth.uid() = user_id);
 
 ## 📄 License
 MIT License. Free for commercial and non-commercial use.
+
+
+## Release progress (2026-12-16)
+
+- Dashboard shell: light canvas, demo notice, empty state and footer; keyboard skip link and labeled dismiss control implemented. Individual views still require contrast and layout review.
+- API extraction and authenticated AI requests implemented on the feature branch; production routing, authentication smoke tests and distributed quotas remain unverified.
+- Release gate: complete analytics, remaining view redesign, accessibility and functional tests before merging PR #1 and verifying production.
