@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import express, { Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
@@ -31,6 +32,23 @@ app.use('/api', (req, res, next) => {
   }
   window.count++;
   next();
+});
+// Verify tokens against the deployment's trusted Supabase project, never a client-supplied URL.
+app.use('/api', async (req, res, next) => {
+  if (req.method !== 'POST') return next();
+  const token = /^Bearer ([^\s]+)$/i.exec(req.get('Authorization') || '')?.[1];
+  if (!token) return res.status(401).json({ error: 'Authentication required' });
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) return res.status(503).json({ error: 'Authentication unavailable' });
+  try {
+    const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await client.auth.getUser(token);
+    if (error || !data.user) return res.status(401).json({ error: 'Invalid session' });
+    next();
+  } catch {
+    return res.status(503).json({ error: 'Authentication unavailable' });
+  }
 });
 app.use(express.json({ limit: '4mb' }));
 
