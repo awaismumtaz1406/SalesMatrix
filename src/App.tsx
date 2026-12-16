@@ -192,8 +192,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-indigo-500 selection:text-white flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white flex flex-col font-sans">
       
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to dashboard</a>
       {/* Top Application Navbar */}
       <Navbar
         currentDatasetName={datasetName}
@@ -219,10 +220,10 @@ export default function App() {
 
       {/* Polite Cloud Persistence & Demo Mode Notice for unauthenticated visitors */}
       {!currentUser && !dismissBanner && (
-        <div className="bg-gradient-to-r from-indigo-950/80 via-slate-900 to-indigo-950/80 border-b border-indigo-500/20 py-2.5 px-4">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 text-slate-300">
-              <Cloud className="w-4 h-4 text-indigo-400 shrink-0" />
+        <div className="bg-indigo-50 border-b border-indigo-200 py-2.5 px-4">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-slate-700">
+              <Cloud className="w-4 h-4 text-indigo-700 shrink-0" />
               <span>
                 <strong>Demo Mode Active:</strong> You are exploring live sales analytics on sample data. Sign in to import custom datasets, export reports, ask AI questions, and save dashboard snapshots.
               </span>
@@ -237,8 +238,8 @@ export default function App() {
               </button>
               <button
                 onClick={() => setDismissBanner(true)}
-                className="p-1 text-slate-400 hover:text-white transition-colors"
-                title="Dismiss"
+                className="p-2 text-slate-600 hover:text-slate-900 transition-colors"
+                title="Dismiss demo notice" aria-label="Dismiss demo notice"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -248,7 +249,7 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         
         {/* Top-Level KPI Summary Cards */}
         <KPICards summary={kpiSummary} />
@@ -274,9 +275,9 @@ export default function App() {
         {/* Rendered View Component */}
         <div className="transition-all duration-300">
           {filteredRecords.length === 0 ? (
-            <div className="bg-slate-900/40 border border-slate-800 rounded-3xl p-12 text-center my-8">
-              <h3 className="text-base font-bold text-white mb-2">No matching records found</h3>
-              <p className="text-xs text-slate-400 max-w-md mx-auto mb-4">
+            <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center my-8">
+              <h3 className="text-base font-bold text-slate-900 mb-2">No matching records found</h3>
+              <p className="text-xs text-slate-600 max-w-md mx-auto mb-4">
                 No transactions match your current search query or active filter combination.
               </p>
               <button
@@ -385,12 +386,12 @@ export default function App() {
       />
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950 py-4 text-center text-xs text-slate-500">
+      <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div>
             SalesMatrix Studio • Interactive Data Visualization Dashboard
           </div>
-          <div className="flex items-center gap-3 text-slate-400">
+          <div className="flex items-center gap-3 text-slate-600">
             <span>RFC-4180 CSV Engine</span>
             <span>•</span>
             <span>Supabase Cloud Auth & Persistence</span>
