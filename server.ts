@@ -17,6 +17,28 @@ const PORT = 3000;
 
 app.disable('x-powered-by');
 app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+// Per-instance abuse protection; distributed quotas are still required in production.
+const requestWindows = new Map<string, { count: number; expires: number }>();
+app.use('/api', (req, res, next) => {
+  if (req.method !== 'POST') return next();
+  const now = Date.now();
+  for (const [key, window] of requestWindows) {
+    if (window.expires <= now) requestWindows.delete(key);
+  }
+  const key = req.ip || 'unknown';
+  let window = requestWindows.get(key);
+  if (!window) {
+    if (requestWindows.size >= 10000) return res.status(503).json({ error: 'Service busy' });
+    window = { count: 0, expires: now + 60000 };
+    requestWindows.set(key, window);
+  }
+  if (window.count >= 20) {
+    res.setHeader('Retry-After', String(Math.ceil((window.expires - now) / 1000)));
+    return res.status(429).json({ error: 'Too many requests' });
+  }
+  window.count++;
+  next();
+});
 app.use(express.json({ limit: '4mb' }));
 
 const getGeminiClient = () => {
@@ -316,7 +338,7 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
 
     if (!generatedImageUrl) {
       return res.status(500).json({
-        error: 'Nano-Banana model did not return image data. ' + (textResponse || 'Please try again.'),
+        error: 'Image generation returned no image. Please try again.',
       });
     }
 
