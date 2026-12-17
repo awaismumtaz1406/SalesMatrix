@@ -181,14 +181,15 @@ export default function App() {
       handleRequireAuth('Sign in to export data');
       return;
     }
-    const csvContent = 'data:text/csv;charset=utf-8,' + generateSalesCsv(filteredRecords);
-    const encodedUri = encodeURI(csvContent);
+    const csvContent = new Blob([generateSalesCsv(filteredRecords)], { type: 'text/csv;charset=utf-8' });
+    const encodedUri = URL.createObjectURL(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
     link.setAttribute('download', `${datasetName.replace('.csv', '')}_filtered.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(encodedUri), 1000);
   };
 
   return (
