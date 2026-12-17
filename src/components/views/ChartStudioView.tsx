@@ -81,21 +81,26 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
 
   const chartData = sorted.slice(0, topN);
 
+  const formatMetric = (value: number) => {
+    if (aggregation === 'count') return formatNumber(value);
+    if (['sales', 'profit', 'cost'].includes(yAxisField)) return formatCurrency(value);
+    if (yAxisField === 'discount') return formatPercent(value * 100);
+    if (yAxisField === 'profitMargin') return formatPercent(value);
+    return formatNumber(value);
+  };
+  const invalidDonut = chartType === 'donut' && (chartData.some(d => d.value < 0) || !chartData.some(d => d.value > 0));
+
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-slate-900 border border-slate-700/80 p-3 rounded-xl shadow-xl text-xs">
-          <p className="font-bold text-slate-200 mb-1">{label}</p>
+        <div className="bg-white border border-slate-200 p-3 rounded-xl shadow-xl text-xs">
+          <p className="font-bold text-slate-800 mb-1">{label}</p>
           {payload.map((entry: any, index: number) => (
             <div key={`cs-${index}`} className="flex items-center gap-2 py-0.5">
               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color || entry.fill }} />
-              <span className="text-slate-400 capitalize">{entry.name}:</span>
-              <span className="font-semibold text-white ml-auto">
-                {yAxisField === 'sales' || yAxisField === 'profit' || yAxisField === 'cost'
-                  ? formatCurrency(entry.value)
-                  : yAxisField === 'profitMargin' || yAxisField === 'discount'
-                  ? formatPercent(entry.value)
-                  : formatNumber(entry.value)}
+              <span className="text-slate-600 capitalize">{entry.name}:</span>
+              <span className="font-semibold text-slate-900 ml-auto">
+                {formatMetric(entry.value)}
               </span>
             </div>
           ))}
@@ -118,17 +123,17 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
     <div className="space-y-6">
       
       {/* Studio Header */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-indigo-400" />
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-indigo-700" />
             Chart Studio: Custom Visualization Builder
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-600 mt-0.5">
             Craft tailored visual representations by pairing any dimension, metric, and chart geometry
           </p>
         </div>
-        <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200 text-xs">
           {chartTypes.map(ct => {
             const Icon = ct.icon;
             return (
@@ -136,9 +141,11 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
                 key={ct.id}
                 onClick={() => setChartType(ct.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
-                  chartType === ct.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                  chartType === ct.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
                 title={ct.label}
+                aria-label={ct.label}
+                aria-pressed={chartType === ct.id}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">{ct.label}</span>
@@ -149,13 +156,14 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
       </div>
 
       {/* Axis & Parameter Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-900/40 p-4 rounded-2xl border border-slate-800/80">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-white p-4 rounded-2xl border border-slate-200">
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1.5">X-Axis Dimension</label>
+          <label htmlFor="studio-xAxisField" className="block text-xs font-semibold text-slate-600 mb-1.5">X-Axis Dimension</label>
           <select
+            id="studio-xAxisField"
             value={xAxisField}
             onChange={e => setXAxisField(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
           >
             {dimensionFields.map(d => (
               <option key={d.id} value={d.id}>{d.label}</option>
@@ -164,11 +172,12 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Y-Axis Metric</label>
+          <label htmlFor="studio-yAxisField" className="block text-xs font-semibold text-slate-600 mb-1.5">Y-Axis Metric</label>
           <select
+            id="studio-yAxisField"
             value={yAxisField}
             onChange={e => setYAxisField(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
           >
             {metricFields.map(m => (
               <option key={m.id} value={m.id}>{m.label}</option>
@@ -177,11 +186,12 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Aggregation</label>
+          <label htmlFor="studio-aggregation" className="block text-xs font-semibold text-slate-600 mb-1.5">Aggregation</label>
           <select
+            id="studio-aggregation"
             value={aggregation}
             onChange={e => setAggregation(e.target.value as AggregationType)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
           >
             <option value="sum">Sum (Total)</option>
             <option value="avg">Average</option>
@@ -192,11 +202,12 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Sort Order</label>
+          <label htmlFor="studio-sortBy" className="block text-xs font-semibold text-slate-600 mb-1.5">Sort Order</label>
           <select
+            id="studio-sortBy"
             value={sortBy}
             onChange={e => setSortBy(e.target.value as any)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
           >
             <option value="desc">Highest Value First</option>
             <option value="asc">Lowest Value First</option>
@@ -205,11 +216,12 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Items to Display</label>
+          <label htmlFor="studio-topN" className="block text-xs font-semibold text-slate-600 mb-1.5">Items to Display</label>
           <select
+            id="studio-topN"
             value={topN}
             onChange={e => setTopN(Number(e.target.value))}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
           >
             <option value={5}>Top 5</option>
             <option value={10}>Top 10</option>
@@ -221,41 +233,41 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
       </div>
 
       {/* Main Rendered Chart Area */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
         <div className="flex items-center justify-between mb-4">
-          <div className="text-sm font-bold text-white flex items-center gap-2">
+          <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <span>{dimensionFields.find(d => d.id === xAxisField)?.label}</span>
             <span className="text-slate-500">vs</span>
-            <span className="text-indigo-400">{aggregation.toUpperCase()} of {metricFields.find(m => m.id === yAxisField)?.label}</span>
+            <span className="text-indigo-700">{aggregation.toUpperCase()} of {metricFields.find(m => m.id === yAxisField)?.label}</span>
           </div>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-600">
             Showing {chartData.length} entries
           </span>
         </div>
 
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          {invalidDonut ? <p role="status" className="p-6 text-slate-700">A donut chart requires nonnegative values and a positive total. Choose a bar chart to display signed values.</p> : <ResponsiveContainer width="100%" height="100%">
             {chartType === 'bar' ? (
               <BarChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 25 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} vertical={false} />
-                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} angle={-20} textAnchor="end" />
-                <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={val => yAxisField === 'sales' || yAxisField === 'profit' ? formatCurrency(val) : formatNumber(val)} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.3} vertical={false} />
+                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} angle={-20} textAnchor="end" />
+                <YAxis stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatMetric} axisLine={false} />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar dataKey="value" name={yAxisField} fill="#6366f1" radius={[6, 6, 0, 0]} barSize={28} />
               </BarChart>
             ) : chartType === 'horizontal_bar' ? (
               <BarChart data={chartData} layout="vertical" margin={{ top: 10, right: 30, left: 60, bottom: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} horizontal={false} />
-                <XAxis type="number" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={val => yAxisField === 'sales' || yAxisField === 'profit' ? formatCurrency(val) : formatNumber(val)} />
-                <YAxis type="category" dataKey="name" stroke="#64748b" tick={{ fill: '#e2e8f0', fontSize: 11 }} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.3} horizontal={false} />
+                <XAxis type="number" stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatMetric} />
+                <YAxis type="category" dataKey="name" stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} axisLine={false} />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar dataKey="value" name={yAxisField} fill="#06b6d4" radius={[0, 6, 6, 0]} barSize={20} />
               </BarChart>
             ) : chartType === 'line' ? (
               <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 25 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} angle={-20} textAnchor="end" />
-                <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={val => yAxisField === 'sales' || yAxisField === 'profit' ? formatCurrency(val) : formatNumber(val)} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.3} />
+                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} angle={-20} textAnchor="end" />
+                <YAxis stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatMetric} axisLine={false} />
                 <Tooltip content={<CustomTooltip />} />
                 <Line type="monotone" dataKey="value" name={yAxisField} stroke="#10b981" strokeWidth={3} dot={{ fill: '#10b981', r: 4 }} />
               </LineChart>
@@ -267,9 +279,9 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
                     <stop offset="95%" stopColor="#a855f7" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} vertical={false} />
-                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} angle={-20} textAnchor="end" />
-                <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={val => yAxisField === 'sales' || yAxisField === 'profit' ? formatCurrency(val) : formatNumber(val)} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.3} vertical={false} />
+                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} angle={-20} textAnchor="end" />
+                <YAxis stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatMetric} axisLine={false} />
                 <Tooltip content={<CustomTooltip />} />
                 <Area type="monotone" dataKey="value" name={yAxisField} stroke="#a855f7" strokeWidth={3} fillOpacity={1} fill="url(#studioGrad)" />
               </AreaChart>
@@ -294,16 +306,17 @@ export const ChartStudioView: React.FC<ChartStudioViewProps> = ({ records }) => 
               </PieChart>
             ) : (
               <ComposedChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 25 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} vertical={false} />
-                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} angle={-20} textAnchor="end" />
-                <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={val => yAxisField === 'sales' || yAxisField === 'profit' ? formatCurrency(val) : formatNumber(val)} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.3} vertical={false} />
+                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} angle={-20} textAnchor="end" />
+                <YAxis stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatMetric} axisLine={false} />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar dataKey="value" name={`${yAxisField} (Bar)`} fill="#6366f1" radius={[4, 4, 0, 0]} barSize={26} />
                 <Line type="monotone" dataKey="value" name={`${yAxisField} (Line)`} stroke="#f59e0b" strokeWidth={2.5} dot={{ fill: '#f59e0b', r: 3 }} />
               </ComposedChart>
             )}
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </div>
+        <details className="mt-4 text-sm text-slate-700"><summary className="cursor-pointer font-semibold">View chart data</summary><table className="mt-2 w-full text-left"><thead><tr><th scope="col">Group</th><th scope="col">Value</th></tr></thead><tbody>{chartData.map(d => <tr key={d.name}><td>{d.name}</td><td>{formatMetric(d.value)}</td></tr>)}</tbody></table></details>
       </div>
 
     </div>
