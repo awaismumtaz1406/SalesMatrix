@@ -37,7 +37,7 @@ app.use('/api', (req, res, next) => {
 app.use('/api', async (req, res, next) => {
   if (req.method !== 'POST') return next();
   const token = /^Bearer ([^\s]+)$/i.exec(req.get('Authorization') || '')?.[1];
-  if (!token) return res.status(401).json({ error: 'Authentication required' });
+  if (!token || token.length > 8192) return res.status(401).json({ error: 'Authentication required' });
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
   if (!url || !key) return res.status(503).json({ error: 'Authentication unavailable' });
@@ -103,6 +103,10 @@ app.post('/api/analyze-data', async (req: Request, res: Response) => {
     
     if (!summary || typeof summary !== 'object' || !['totalSales','cogs','grossProfit','operatingExpenses','netProfit','grossMargin','netMargin','opexRatio','avgOrderValue','totalOrders','totalUnits'].every(key => typeof summary[key] === 'number' && Number.isFinite(summary[key])) || (question !== undefined && (typeof question !== 'string' || question.length > 4000))) {
       return res.status(400).json({ error: 'Invalid financial summary or question' });
+    }
+    const validSegment = (segment: any, metric: 'share' | 'deals') => segment == null || (typeof segment === 'object' && typeof segment.name === 'string' && segment.name.length <= 256 && typeof segment.sales === 'number' && Number.isFinite(segment.sales) && typeof segment[metric] === 'number' && Number.isFinite(segment[metric]));
+    if (!validSegment(topCategory, 'share') || !validSegment(topRegion, 'share') || !validSegment(topSalesRep, 'deals') || (sampleCount !== undefined && (!Number.isSafeInteger(sampleCount) || sampleCount < 0))) {
+      return res.status(400).json({ error: 'Invalid segment or sample count' });
     }
     let source = 'gemini';
     let analysis = '';
