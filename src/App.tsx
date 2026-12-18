@@ -38,6 +38,7 @@ export default function App() {
   // Supabase Auth & Cloud State
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [savedDashboardsCount, setSavedDashboardsCount] = useState<number>(0);
+  const savedCountRequest = React.useRef(0);
   const [dismissBanner, setDismissBanner] = useState<boolean>(false);
   const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
 
@@ -75,18 +76,21 @@ export default function App() {
       if (session?.user) {
         window.setTimeout(() => { void updateSavedCount(); }, 0);
       } else {
+        savedCountRequest.current += 1;
         setSavedDashboardsCount(0);
       }
     });
 
     return () => {
+      savedCountRequest.current += 1;
       subscription.unsubscribe();
     };
   }, []);
 
   const updateSavedCount = async () => {
+    const request = ++savedCountRequest.current;
     const { data } = await fetchUserDashboards();
-    if (data) {
+    if (data && request === savedCountRequest.current) {
       setSavedDashboardsCount(data.length);
     }
   };
