@@ -154,11 +154,22 @@ Format your response as an executive briefing with concise, high-impact bullet p
   }
 });
 
+const validProduct = (product: any): boolean => {
+  if (!product || typeof product !== 'object' || Array.isArray(product) ||
+      typeof product.name !== 'string' || !product.name.trim() || product.name.length > 256) return false;
+  const fields = ['category', 'description', 'primaryColor', 'secondaryColor', 'accentColor', 'signatureDetails', 'aesthetic', 'tagline'];
+  if (!fields.every(key => product[key] == null || (typeof product[key] === 'string' && product[key].length <= 4000))) return false;
+  const materials = product.materials;
+  return materials == null || (typeof materials === 'string' && materials.length <= 4000) ||
+    (Array.isArray(materials) && materials.length <= 50 && materials.every(item => typeof item === 'string' && item.length <= 256));
+};
+const validMedium = (key: unknown): key is string => typeof key === 'string' && key.trim().length > 0 && key.length <= 128;
+
 // API: Generate Master Product Anchor Shot
 app.post('/api/generate-master', async (req: Request, res: Response) => {
   try {
-    const { product } = req.body;
-    if (!product || !product.name) {
+    const { product } = req.body || {};
+    if (!validProduct(product)) {
       return res.status(400).json({ error: 'Product details are required' });
     }
 
@@ -293,8 +304,8 @@ Absolutely NO people, no humans, no faces, no hands, no fingers, no pedestrians,
 // API: Generate Medium Image
 app.post('/api/generate-medium', async (req: Request, res: Response) => {
   try {
-    const { mediumKey, product, aspectRatio, customPromptAdjustment } = req.body;
-    if (!mediumKey || !product) {
+    const { mediumKey, product, aspectRatio, customPromptAdjustment } = req.body || {};
+    if (!validMedium(mediumKey) || !validProduct(product) || (aspectRatio != null && !['1:1', '3:4', '4:3', '9:16', '16:9'].includes(aspectRatio)) || (customPromptAdjustment != null && (typeof customPromptAdjustment !== 'string' || customPromptAdjustment.length > 4000))) {
       return res.status(400).json({ error: 'Medium key and product details are required' });
     }
 
@@ -373,8 +384,8 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
 // API: Generate Tailored Ad Copy for a Medium
 app.post('/api/generate-copy', async (req: Request, res: Response) => {
   try {
-    const { mediumKey, product } = req.body;
-    if (!product || !product.name) {
+    const { mediumKey, product } = req.body || {};
+    if (!validMedium(mediumKey) || !validProduct(product)) {
       return res.status(400).json({ error: 'Product details required' });
     }
 
@@ -432,7 +443,7 @@ Respond ONLY with valid JSON.`;
 // API: Generate Compelling Taglines & Placement Tips for Billboard, Newspaper, and Social
 app.post('/api/generate-taglines', async (req: Request, res: Response) => {
   const { product, tone } = req.body || {};
-  if (!product || !product.name) {
+  if (!validProduct(product) || (tone != null && (typeof tone !== 'string' || tone.length > 256))) {
     return res.status(400).json({ error: 'Product name and details are required' });
   }
 
