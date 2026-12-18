@@ -71,8 +71,9 @@ export default function App() {
     // Listen for changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setCurrentUser(session?.user || null);
+      // Defer Supabase queries until the auth callback has released its lock.
       if (session?.user) {
-        updateSavedCount();
+        window.setTimeout(() => { void updateSavedCount(); }, 0);
       } else {
         setSavedDashboardsCount(0);
       }
