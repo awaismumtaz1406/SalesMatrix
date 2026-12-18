@@ -12,3 +12,9 @@ Previously recorded milestones 1–5: audit, feature branch, financial correctne
 - [ ] 11. Verify production deployment commit, readiness and smoke tests.
 
 New drilldown commit has not yet been tested. No production release is claimed. Do not bypass failing checks or expose secrets.
+
+## 2026-12-19 security verification
+
+- Product payload and canonical reference image validation implemented; push CI at `e24ff95` passed ([run 50355885876](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50355885876)).
+- `2e5a0d1` moves AI client initialization after reference image validation so invalid images return 400 even when Gemini configuration is missing. New CI and dedicated endpoint tests remain pending.
+- Distributed rate limiting, browser QA and remaining analytics release gates remain open. Vercel production is READY at `15ba4b3`, not the feature branch.
