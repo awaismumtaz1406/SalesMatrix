@@ -61,27 +61,31 @@ export default function App() {
 
   // Supabase auth subscription
   useEffect(() => {
-    // Check initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setCurrentUser(session?.user || null);
-      if (session?.user) {
-        updateSavedCount();
+    let active = true;
+    let authEventSeen = false;
+    let pending: number | undefined;
+    const applySession = (user: User | null) => {
+      if (!active) return;
+      window.clearTimeout(pending);
+      savedCountRequest.current += 1;
+      setCurrentUser(user);
+      setSavedDashboardsCount(0);
+      if (user) {
+        pending = window.setTimeout(() => {
+          if (active) void updateSavedCount();
+        }, 0);
       }
-    });
-
-    // Listen for changes
+    };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setCurrentUser(session?.user || null);
-      // Defer Supabase queries until the auth callback has released its lock.
-      if (session?.user) {
-        window.setTimeout(() => { void updateSavedCount(); }, 0);
-      } else {
-        savedCountRequest.current += 1;
-        setSavedDashboardsCount(0);
-      }
+      authEventSeen = true;
+      applySession(session?.user || null);
     });
-
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!authEventSeen) applySession(session?.user || null);
+    });
     return () => {
+      active = false;
+      window.clearTimeout(pending);
       savedCountRequest.current += 1;
       subscription.unsubscribe();
     };
