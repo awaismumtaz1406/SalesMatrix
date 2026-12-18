@@ -72,19 +72,20 @@ const NANO_BANANA_MODEL = 'gemini-3.1-flash-lite-image';
 const COPY_TEXT_MODEL = 'gemini-3.1-flash-lite';
 const FALLBACK_TEXT_MODEL = 'gemini-flash-latest';
 
-// Clean base64 string helper
-const parseBase64Image = (dataUrl: string) => {
-  const matches = dataUrl.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-  if (matches && matches.length === 3) {
-    return {
-      mimeType: matches[1],
-      data: matches[2],
-    };
-  }
-  return {
-    mimeType: 'image/png',
-    data: dataUrl.replace(/^data:image\/[a-z]+;base64,/, ''),
-  };
+// Accept only canonical, bounded image data URLs with matching file signatures.
+const parseBase64Image = (dataUrl: unknown) => {
+  if (typeof dataUrl !== 'string' || dataUrl.length > 4 * 1024 * 1024) return null;
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!match || match[2].length % 4 !== 0) return null;
+  const bytes = Buffer.from(match[2], 'base64');
+  if (bytes.length > 3 * 1024 * 1024 || bytes.toString('base64') !== match[2]) return null;
+  const mimeType = match[1];
+  const valid = mimeType === 'image/png'
+    ? bytes.length >= 24 && bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+    : mimeType === 'image/jpeg'
+      ? bytes.length >= 4 && bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
+      : bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+  return valid ? { mimeType, data: match[2] } : null;
 };
 
 // API: Health check
@@ -321,8 +322,10 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
     const contentsParts: any[] = [];
 
     // If masterImage is provided, pass it as reference image for visual consistency!
-    if (product.masterImage) {
-      const { data, mimeType } = parseBase64Image(product.masterImage);
+    if (product.masterImage != null && product.masterImage !== '') {
+      const image = parseBase64Image(product.masterImage);
+      if (!image) return res.status(400).json({ error: 'Invalid reference image' });
+      const { data, mimeType } = image;
       contentsParts.push({
         inlineData: {
           data,
