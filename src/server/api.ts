@@ -310,8 +310,6 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Medium key and product details are required' });
     }
 
-    const ai = getGeminiClient();
-
     const targetAspectRatio = (aspectRatio || '1:1') as '1:1' | '3:4' | '4:3' | '9:16' | '16:9';
     let prompt = getMediumPrompt(mediumKey, product, targetAspectRatio);
 
@@ -339,6 +337,7 @@ app.post('/api/generate-medium', async (req: Request, res: Response) => {
       text: prompt,
     });
 
+    const ai = getGeminiClient();
     const response = await ai.models.generateContent({
       model: NANO_BANANA_MODEL,
       contents: {
