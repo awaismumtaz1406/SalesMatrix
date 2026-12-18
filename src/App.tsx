@@ -255,6 +255,23 @@ export default function App() {
         
         {/* Top-Level KPI Summary Cards */}
         <KPICards summary={kpiSummary} />
+        <div className="mt-4 mb-4 flex flex-wrap items-center gap-2" aria-label="Quick drilldowns">
+          <span className="text-xs font-semibold text-slate-700">Explore leading segments:</span>
+          {[
+            { label: kpiSummary.topCategory.name, field: 'categories' as const, options: availableCategories, view: 'categories' as const },
+            { label: kpiSummary.topRegion.name, field: 'regions' as const, options: availableRegions, view: 'geographic' as const },
+            { label: kpiSummary.topSalesRep.name, field: 'salesReps' as const, options: availableSalesReps, view: 'team' as const },
+          ].filter(item => item.options.includes(item.label)).map(item => (
+            <button key={item.field} type="button"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600"
+              onClick={() => {
+                setFilter(previous => ({ ...previous, [item.field]: [item.label] }));
+                setCurrentView(item.view);
+              }}>
+              {item.field === 'categories' ? 'Category' : item.field === 'regions' ? 'Region' : 'Sales rep'}: {item.label}
+            </button>
+          ))}
+        </div>
 
         {/* Dynamic Multi-Dimension Filter Bar */}
         <FilterBar
