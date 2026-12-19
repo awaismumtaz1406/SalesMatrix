@@ -26,5 +26,16 @@ test('API health, unknown route and all private endpoints', async () => {
     }
     const invalid = await fetch(base+'/api/analyze-data', {method:'POST',headers:{Authorization:'Basic abc','Content-Type':'application/json'},body:'{}'});
     assert.equal(invalid.status,401);
+    // The preceding six POSTs count toward the same local abuse window.
+    for (let i = 0; i < 14; i++) {
+      const response = await fetch(base+'/api/analyze-data', {method:'POST'});
+      assert.equal(response.status, 401);
+      await response.json();
+    }
+    const limited = await fetch(base+'/api/analyze-data', {method:'POST'});
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    assert.equal((await limited.json()).error, 'Too many requests');
+    assert.equal((await fetch(base+'/api/health')).status, 200);
   } finally { await new Promise<void>((resolve,reject)=>server.close(err=>err?reject(err):resolve())); }
 });
