@@ -18,3 +18,9 @@ New drilldown commit has not yet been tested. No production release is claimed. 
 - Product payload and canonical reference image validation implemented; push CI at `e24ff95` passed ([run 50355885876](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50355885876)).
 - `2e5a0d1` moves AI client initialization after reference image validation so invalid images return 400 even when Gemini configuration is missing. New CI and dedicated endpoint tests remain pending.
 - Distributed rate limiting, browser QA and remaining analytics release gates remain open. Vercel production is READY at `15ba4b3`, not the feature branch.
+
+## 2026-12-19 release candidate
+
+- Vercel preview `0c50ebb` was READY but /api/health returned 500 with ERR_MODULE_NOT_FOUND. Commit `980a164` fixed the emitted ESM path; its push CI passed (run 50475972855) and its preview /api/health returned 200 JSON with no-store.
+- Added a transparent next-month baseline with walk-forward MAE, one shared dashboard filter scope, validated CSV column mapping and preview, financial CSV round-trip preserving operating expenses, and API route regression tests. Final CI and preview verification are required before merge.
+- Distributed rate limiting remains an infrastructure limitation; per-instance API limits and Supabase Bearer verification are implemented.

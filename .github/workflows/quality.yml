@@ -17,5 +17,5 @@ jobs:
           node-version: '22'
       - run: bun install --frozen-lockfile
       - run: bun run lint
-      - run: bun x tsx --test tests/analytics.test.ts
+      - run: bun x tsx --test tests/*.test.ts
       - run: bun run build

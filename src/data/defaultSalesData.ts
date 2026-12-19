@@ -1535,8 +1535,8 @@ export const RAW_SALES_RECORDS: Omit<SalesRecord, 'year' | 'quarter' | 'month' |
 // Helper to expand and enrich records with derived columns
 export const enrichRecord = (record: any): SalesRecord => {
   const d = new Date(record.orderDate || '2024-01-01');
-  const year = isNaN(d.getFullYear()) ? 2024 : d.getFullYear();
-  const monthIdx = isNaN(d.getMonth()) ? 0 : d.getMonth();
+  const year = isNaN(d.getUTCFullYear()) ? 2024 : d.getUTCFullYear();
+  const monthIdx = isNaN(d.getUTCMonth()) ? 0 : d.getUTCMonth();
   const quarterMonth = Math.floor(monthIdx / 3) + 1;
   const quarter = `Q${quarterMonth} ${year}`;
   
@@ -1611,32 +1611,24 @@ export const generateSalesCsv = (records: SalesRecord[]): string => {
     'Discount',
     'Sales',
     'Cost',
+    'Operating Expenses',
     'Profit',
     'Profit Margin %',
     'Payment Method',
     'Order Status'
   ];
 
+  // Escape every string, and neutralize spreadsheet formulas in downloaded text cells.
+  const textCell = (value: string) => {
+    const safe = /^[\s]*[=+@-]|^[\t\r]/.test(value) ? "'"+value : value;
+    return '"'+safe.replace(/"/g,'""')+'"';
+  };
   const rows = records.map(r => [
-    `"${r.orderId}"`,
-    `"${r.orderDate}"`,
-    `"${r.customerName.replace(/"/g, '""')}"`,
-    `"${r.customerSegment}"`,
-    `"${r.region}"`,
-    `"${r.country}"`,
-    `"${r.category}"`,
-    `"${r.subCategory}"`,
-    `"${r.productName.replace(/"/g, '""')}"`,
-    `"${r.salesRep}"`,
-    r.quantity,
-    r.unitPrice,
-    r.discount,
-    r.sales,
-    r.cost,
-    r.profit,
-    r.profitMargin,
-    `"${r.paymentMethod}"`,
-    `"${r.orderStatus}"`
+    textCell(r.orderId), textCell(r.orderDate), textCell(r.customerName), textCell(r.customerSegment),
+    textCell(r.region), textCell(r.country), textCell(r.category), textCell(r.subCategory),
+    textCell(r.productName), textCell(r.salesRep),
+    r.quantity,r.unitPrice,r.discount,r.sales,r.cogs,r.operatingExpenses,r.netProfit,r.profitMargin,
+    textCell(r.paymentMethod), textCell(r.orderStatus),
   ]);
 
   return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');

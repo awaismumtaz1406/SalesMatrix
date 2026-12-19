@@ -235,7 +235,7 @@ export default function App() {
             <div className="flex items-center gap-2 text-slate-700">
               <Cloud className="w-4 h-4 text-indigo-700 shrink-0" />
               <span>
-                <strong>Demo Mode Active:</strong> You are exploring live sales analytics on sample data. Sign in to import custom datasets, export reports, ask AI questions, and save dashboard snapshots.
+                <strong>Demo workspace:</strong> You are exploring analytics on sample data. Sign in to import custom datasets, export reports, ask AI questions, and save dashboard snapshots.
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -262,7 +262,7 @@ export default function App() {
       <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         
         {/* Top-Level KPI Summary Cards */}
-        <KPICards summary={kpiSummary} />
+        {currentView !== 'overview' && <KPICards summary={kpiSummary} />}
         <div className="mt-4 mb-4 flex flex-wrap items-center gap-2" aria-label="Quick drilldowns">
           <span className="text-xs font-semibold text-slate-700">Explore leading segments:</span>
           {[
@@ -328,6 +328,8 @@ export default function App() {
                 <OverviewView 
                   records={filteredRecords} 
                   summary={kpiSummary}
+                  onDrilldown={(field, value) => setFilter(previous => ({ ...previous, [field]: [value] }))}
+                  onResetScope={() => setFilter({ dateRange: 'all', regions: [], categories: [], salesReps: [], customerSegments: [], orderStatuses: [], searchQuery: '' })}
                   currentUser={currentUser}
                   onOpenAiInsights={() => setIsAiInsightsOpen(true)}
                   onRequireAuth={handleRequireAuth}
