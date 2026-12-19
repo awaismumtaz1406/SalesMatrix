@@ -36,3 +36,9 @@ New drilldown commit has not yet been tested. No production release is claimed. 
 
 - Run [50515278899](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50515278899) passed type checks, all 13 regression tests and production build. Chromium never launched: Playwright 1.51.1 rejected Ubuntu 26.04 during dependency installation.
 - `db8a6d1` pins Ubuntu 24.04, a supported runner for the pinned Playwright version. No test assertions or release gates removed. New CI must pass before merge.
+
+## 2026-12-20 browser gate results
+
+- Push CI [50527035683](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50527035683) succeeded at `81d4f73`, including Chromium smoke, lint, regression tests and build. Matching Vercel preview is READY.
+- `6dfa62e` extends browser assertions to the skip-navigation target and main landmark; new CI pending. This is not a comprehensive accessibility audit.
+- Authenticated workflow QA and distributed quotas remain open; no merge or production verification claimed.
