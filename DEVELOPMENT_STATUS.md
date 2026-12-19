@@ -31,3 +31,8 @@ New drilldown commit has not yet been tested. No production release is claimed. 
 - `8909de1` fixes light navigation contrast and exposes selected view to assistive technology.
 - `1e96304` adds Chromium smoke coverage for all nine views, keyboard selection, empty search/reset, what-if controls and mobile rendering. `3952d59` runs it against the built app in CI. Browser results are pending; this is not a full WCAG audit or authenticated workflow test.
 - Distributed quotas, authenticated workflow QA, merge and production verification remain open.
+
+## 2026-12-20 CI diagnosis
+
+- Run [50515278899](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50515278899) passed type checks, all 13 regression tests and production build. Chromium never launched: Playwright 1.51.1 rejected Ubuntu 26.04 during dependency installation.
+- `db8a6d1` pins Ubuntu 24.04, a supported runner for the pinned Playwright version. No test assertions or release gates removed. New CI must pass before merge.
