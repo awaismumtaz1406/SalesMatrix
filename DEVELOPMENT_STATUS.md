@@ -42,3 +42,9 @@ New drilldown commit has not yet been tested. No production release is claimed. 
 - Push CI [50527035683](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50527035683) succeeded at `81d4f73`, including Chromium smoke, lint, regression tests and build. Matching Vercel preview is READY.
 - `6dfa62e` extends browser assertions to the skip-navigation target and main landmark; new CI pending. This is not a comprehensive accessibility audit.
 - Authenticated workflow QA and distributed quotas remain open; no merge or production verification claimed.
+
+## 2026-12-20 API abuse regression
+
+- Push CI [50533312760](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50533312760) passed at `46429d2`, including the new skip-navigation and main-landmark assertions. Matching Vercel preview is READY.
+- `0058fff` adds regression assertions for the 20-request local abuse window, HTTP 429, Retry-After and continued health endpoint availability. New CI pending; this does not implement distributed quotas or verify real authenticated sessions.
+- PR remains draft; production unchanged.
