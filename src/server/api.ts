@@ -422,14 +422,20 @@ Respond ONLY with valid JSON.`;
     const text = response.text || '{}';
     let copyData = {};
     try {
-      copyData = JSON.parse(text);
+      const parsed = JSON.parse(text);
+      const keys = ['headline', 'subheadline', 'body', 'callToAction', 'tagline'] as const;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+          !keys.every(key => typeof parsed[key] === 'string' && parsed[key].trim().length > 0 && parsed[key].length <= 4000)) {
+        throw new Error('Invalid generated copy');
+      }
+      copyData = Object.fromEntries(keys.map(key => [key, parsed[key]]));
     } catch {
       copyData = {
         headline: product.name,
-        subheadline: product.tagline,
-        body: product.description,
+        subheadline: product.tagline || product.name,
+        body: product.description || product.name,
         callToAction: 'Discover More',
-        tagline: product.tagline,
+        tagline: product.tagline || product.name,
       };
     }
 
