@@ -1,3 +1,4 @@
+import { supabase } from '../supabaseClient';
 import React, { useState } from 'react';
 import { 
   X, 
@@ -63,9 +64,11 @@ export const AIInsightsModal: React.FC<AIInsightsModalProps> = ({
     setAiResponse(null);
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Session expired');
       const res = await fetch('/api/analyze-data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({
           summary,
           question: customQuestion || 'Provide an executive summary of key revenue trends, risk factors, and actionable opportunities.',
@@ -85,7 +88,7 @@ export const AIInsightsModal: React.FC<AIInsightsModalProps> = ({
     } catch (err: any) {
       // Fallback structured intelligence
       setAiResponse(
-        `• **Revenue Stability**: $${summary.totalSales.toLocaleString()} generated across ${records.length} transactions with a ${formatPercent(summary.grossMargin)} gross margin.\n` +
+        `Local summary (AI request unavailable)\n\n• **Revenue Stability**: $${summary.totalSales.toLocaleString()} generated across ${records.length} transactions with a ${formatPercent(summary.grossMargin)} gross margin.\n` +
         `• **Discount Sensitivity**: Deals with discount ≥15% average ${Math.round(avgMarginHighDisc)}% margin vs ${Math.round(avgMarginLowDisc)}% for disciplined pricing (a ${marginDelta}% spread).\n` +
         `• **Actionable Recommendation**: Maintain discount approval limits at 10% on ${summary.topCategory.name} products to protect gross margin.`
       );
@@ -110,7 +113,7 @@ export const AIInsightsModal: React.FC<AIInsightsModalProps> = ({
               <h3 className="text-base font-bold text-white flex items-center gap-1.5">
                 <span>AI Data Intelligence & Statistical Engine</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                  Gemini 2.5 Flash
+                  Gemini AI
                 </span>
               </h3>
               <p className="text-xs text-slate-400">Automated pattern extraction, risk detection, and ad-hoc reasoning</p>

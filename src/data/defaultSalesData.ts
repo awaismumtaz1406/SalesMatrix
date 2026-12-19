@@ -1535,15 +1535,15 @@ export const RAW_SALES_RECORDS: Omit<SalesRecord, 'year' | 'quarter' | 'month' |
 // Helper to expand and enrich records with derived columns
 export const enrichRecord = (record: any): SalesRecord => {
   const d = new Date(record.orderDate || '2024-01-01');
-  const year = isNaN(d.getFullYear()) ? 2024 : d.getFullYear();
-  const monthIdx = isNaN(d.getMonth()) ? 0 : d.getMonth();
+  const year = isNaN(d.getUTCFullYear()) ? 2024 : d.getUTCFullYear();
+  const monthIdx = isNaN(d.getUTCMonth()) ? 0 : d.getUTCMonth();
   const quarterMonth = Math.floor(monthIdx / 3) + 1;
   const quarter = `Q${quarterMonth} ${year}`;
   
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const month = `${monthNames[monthIdx]} ${year}`;
 
-  const sales = Number(record.sales) || (Number(record.quantity || 1) * Number(record.unitPrice || 0) * (1 - (Number(record.discount) || 0)));
+  const sales = Number(record.sales ?? (Number(record.quantity ?? 1) * Number(record.unitPrice ?? 0) * (1 - Number(record.discount ?? 0))));
   const cost = Number(record.cogs !== undefined ? record.cogs : (record.cost !== undefined ? record.cost : (sales * 0.52)));
   const grossProfit = Number(record.grossProfit !== undefined ? record.grossProfit : (sales - cost));
   
@@ -1575,8 +1575,8 @@ export const enrichRecord = (record: any): SalesRecord => {
     subCategory: String(record.subCategory || 'Standard'),
     productName: String(record.productName || 'Standard Product'),
     salesRep: String(record.salesRep || 'Direct Sales'),
-    quantity: Number(record.quantity) || 1,
-    unitPrice: Number(record.unitPrice) || sales,
+    quantity: Number(record.quantity ?? 1),
+    unitPrice: Number(record.unitPrice ?? sales),
     discount: Number(record.discount) || 0,
     sales: Math.round(sales * 100) / 100,
     cost: Math.round(cost * 100) / 100,
@@ -1611,32 +1611,24 @@ export const generateSalesCsv = (records: SalesRecord[]): string => {
     'Discount',
     'Sales',
     'Cost',
+    'Operating Expenses',
     'Profit',
     'Profit Margin %',
     'Payment Method',
     'Order Status'
   ];
 
+  // Escape every string, and neutralize spreadsheet formulas in downloaded text cells.
+  const textCell = (value: string) => {
+    const safe = /^[\s]*[=+@-]|^[\t\r]/.test(value) ? "'"+value : value;
+    return '"'+safe.replace(/"/g,'""')+'"';
+  };
   const rows = records.map(r => [
-    `"${r.orderId}"`,
-    `"${r.orderDate}"`,
-    `"${r.customerName.replace(/"/g, '""')}"`,
-    `"${r.customerSegment}"`,
-    `"${r.region}"`,
-    `"${r.country}"`,
-    `"${r.category}"`,
-    `"${r.subCategory}"`,
-    `"${r.productName.replace(/"/g, '""')}"`,
-    `"${r.salesRep}"`,
-    r.quantity,
-    r.unitPrice,
-    r.discount,
-    r.sales,
-    r.cost,
-    r.profit,
-    r.profitMargin,
-    `"${r.paymentMethod}"`,
-    `"${r.orderStatus}"`
+    textCell(r.orderId), textCell(r.orderDate), textCell(r.customerName), textCell(r.customerSegment),
+    textCell(r.region), textCell(r.country), textCell(r.category), textCell(r.subCategory),
+    textCell(r.productName), textCell(r.salesRep),
+    r.quantity,r.unitPrice,r.discount,r.sales,r.cogs,r.operatingExpenses,r.netProfit,r.profitMargin,
+    textCell(r.paymentMethod), textCell(r.orderStatus),
   ]);
 
   return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
