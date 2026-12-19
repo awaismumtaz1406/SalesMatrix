@@ -1,0 +1,40 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({headless:true});
+  try {
+    const page = await browser.newPage({viewport:{width:1280,height:900}});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:4173', {waitUntil:'domcontentloaded'});
+    const nav = page.getByRole('navigation',{name:'Dashboard views'});
+    await nav.waitFor();
+    await page.getByRole('heading',{name:'Executive overview',exact:true}).waitFor();
+    const tabs = nav.getByRole('button');
+    assert.equal(await tabs.count(),9);
+    for (let i=0;i<9;i++) {
+      const tab=tabs.nth(i);
+      await tab.focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await tab.getAttribute('aria-pressed'),'true');
+      assert.equal(await nav.locator('[aria-pressed="true"]').count(),1);
+    }
+    const search=page.getByRole('textbox',{name:'Search transactions'});
+    await search.fill('no-match-smoke-7b991');
+    await page.getByText('No matching records found',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Clear All Filters',exact:true}).last().click();
+    assert.equal(await search.inputValue(),'');
+    await tabs.first().click();
+    await page.getByRole('heading',{name:'What-if scenario'}).waitFor();
+    const slider=page.getByRole('slider',{name:/Revenue change/});
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await slider.inputValue(),'1');
+    await page.getByRole('button',{name:'Reset scenario'}).click();
+    assert.equal(await slider.inputValue(),'0');
+    await page.setViewportSize({width:390,height:844});
+    await page.getByRole('heading',{name:'Executive overview',exact:true}).waitFor();
+    assert.deepEqual(errors,[]);
+    console.log('Browser smoke: nine views, keyboard selection, empty/reset filters, scenario controls, mobile render');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});
