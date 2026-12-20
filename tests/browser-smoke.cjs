@@ -20,6 +20,11 @@ const assert = require('node:assert/strict');
     await page.getByRole('heading',{name:'Executive overview',exact:true}).waitFor();
     const tabs = nav.getByRole('button');
     assert.equal(await tabs.count(),9);
+    // Navigation must expose unique, non-empty accessible labels for every view.
+    const labels = await tabs.allTextContents();
+    assert.equal(new Set(labels.map(label => label.trim())).size, 9);
+    assert.ok(labels.every(label => label.trim().length > 0));
+    assert.equal(await nav.locator('[aria-pressed="true"]').count(), 1);
     for (let i=0;i<9;i++) {
       const tab=tabs.nth(i);
       await tab.focus();
