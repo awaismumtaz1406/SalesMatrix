@@ -48,3 +48,8 @@ New drilldown commit has not yet been tested. No production release is claimed. 
 - Push CI [50533312760](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50533312760) passed at `46429d2`, including the new skip-navigation and main-landmark assertions. Matching Vercel preview is READY.
 - `0058fff` adds regression assertions for the 20-request local abuse window, HTTP 429, Retry-After and continued health endpoint availability. New CI pending; this does not implement distributed quotas or verify real authenticated sessions.
 - PR remains draft; production unchanged.
+
+## 2026-12-20 latest browser verification
+
+- Push CI [50641088597](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50641088597) completed successfully at `50001b7`, which asserts skip-link keyboard focus transfer, regional drilldown/reset, mobile document overflow and nine-view navigation.
+- This is browser smoke coverage, not a full accessibility audit. Distributed quotas and real authenticated workflow QA remain open. PR #1 remains draft; production has not been released from this branch.
