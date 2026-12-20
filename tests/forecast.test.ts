@@ -16,3 +16,12 @@ test('zero sales is a valid observation, including the December rollover', () =>
   assert.equal(forecastRevenue(zero)?.month,'2026-01');
   assert.equal(forecastRevenue(zero)?.expected,0);
 });
+
+test('forecast sorts input and uses only the latest contiguous history', () => {
+  const older = {dateKey:'2024-01',sales:999999};
+  assert.deepEqual(forecastRevenue([older,...months.slice().reverse()]), forecastRevenue(months));
+});
+test('invalid calendar months and infinite revenue are rejected', () => {
+  assert.equal(forecastRevenue([...months,{dateKey:'2025-13',sales:100}]),null);
+  assert.equal(forecastRevenue([...months,{dateKey:'2025-07',sales:Infinity}]),null);
+});
