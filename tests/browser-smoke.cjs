@@ -30,6 +30,22 @@ const assert = require('node:assert/strict');
     await page.getByRole('button',{name:'Clear All Filters',exact:true}).last().click();
     assert.equal(await search.inputValue(),'');
     await tabs.first().click();
+    // regional drilldown smoke: keyboard activation must narrow the shared scope.
+    const regionHeading = page.getByRole('heading', {name:'Regional revenue', exact:true});
+    const regionPanel = regionHeading.locator('..');
+    const regions = regionPanel.getByRole('button');
+    assert.ok(await regions.count() > 1);
+    await regions.first().focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => {
+      const heading = [...document.querySelectorAll('h3')].find(h => h.textContent === 'Regional revenue');
+      return heading?.parentElement?.querySelectorAll('button').length === 1;
+    });
+    await page.getByRole('button', {name:'Clear filters', exact:true}).click();
+    await page.waitForFunction(() => {
+      const heading = [...document.querySelectorAll('h3')].find(h => h.textContent === 'Regional revenue');
+      return (heading?.parentElement?.querySelectorAll('button').length || 0) > 1;
+    });
     await page.getByRole('heading',{name:'What-if scenario'}).waitFor();
     const slider=page.getByRole('slider',{name:/Revenue change/});
     await slider.focus();
