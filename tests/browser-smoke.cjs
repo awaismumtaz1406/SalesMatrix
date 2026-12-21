@@ -64,6 +64,14 @@ const assert = require('node:assert/strict');
     await page.setViewportSize({width:390,height:844});
     await page.getByRole('heading',{name:'Executive overview',exact:true}).waitFor();
     assert.equal(await page.getByRole('main').count(), 1);
+    // Verify mobile keyboard navigation still selects exactly one view.
+    await tabs.last().focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await tabs.last().getAttribute('aria-pressed'), 'true');
+    assert.equal(await nav.locator('[aria-pressed="true"]').count(), 1);
+    await tabs.first().focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('heading',{name:'Executive overview',exact:true}).waitFor();
     // Mobile content must not force horizontal scrolling of the entire document.
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'mobile document overflows horizontally');
     assert.deepEqual(errors,[]);
