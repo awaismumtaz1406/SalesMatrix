@@ -18,6 +18,17 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('[id]').evaluateAll((nodes, id) => nodes.filter(n => n.id === id).length, target.slice(1)), 1);
     assert.equal(await page.evaluate(() => document.activeElement?.id), target.slice(1), 'skip link must move keyboard focus to main content');
     await page.getByRole('heading',{name:'Executive overview',exact:true}).waitFor();
+    // A native keyboard-only path must reach the dashboard navigation from the skip link.
+    await skip.focus();
+    let reachedNavigation = false;
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press('Tab');
+      if (await nav.evaluate(n => n.contains(document.activeElement))) {
+        reachedNavigation = true;
+        break;
+      }
+    }
+    assert.ok(reachedNavigation, 'dashboard navigation must be reachable through sequential Tab navigation');
     const tabs = nav.getByRole('button');
     assert.equal(await tabs.count(),9);
     // Navigation must expose unique, non-empty accessible labels for every view.
