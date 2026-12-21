@@ -1,0 +1,32 @@
+name: Quality checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['feature/**', main]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun x tsx --test tests/*.test.ts
+      - run: bun run build
+      - name: Browser smoke
+        run: |
+          npm install --prefix "$RUNNER_TEMP/salesmatrix-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/salesmatrix-browser/node_modules/.bin/playwright" install --with-deps chromium
+          cp tests/browser-smoke.cjs "$RUNNER_TEMP/salesmatrix-browser/"
+          bun run preview --host 127.0.0.1 --port 4173 > /tmp/salesmatrix-preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node "$RUNNER_TEMP/salesmatrix-browser/browser-smoke.cjs"

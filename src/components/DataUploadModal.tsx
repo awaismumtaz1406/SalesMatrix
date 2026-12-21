@@ -11,7 +11,7 @@ import {
   FileText 
 } from 'lucide-react';
 import { SalesRecord, ColumnMetadata } from '../types';
-import { parseCsvToRecords, extractColumnMetadata } from '../utils/dataAnalytics';
+import { parseCsvToRecords, extractColumnMetadata, inspectCsvMapping, csvMappingFields, type CsvMapping, formatCurrency } from '../utils/dataAnalytics';
 import { DEFAULT_SALES_CSV_STRING } from '../data/defaultSalesData';
 
 interface DataUploadModalProps {
@@ -36,29 +36,41 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewData, setPreviewData] = useState<SalesRecord[] | null>(null);
   const [previewFileName, setPreviewFileName] = useState<string>('');
+  const [rawCsv, setRawCsv] = useState('');
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [mapping, setMapping] = useState<CsvMapping>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const close = () => { setRawCsv(''); setHeaders([]); setPreviewData(null); setErrorMsg(null); onClose(); };
   if (!isOpen) return null;
 
   const metadata = extractColumnMetadata(currentRecords);
 
-  const handleFileUpload = (file: File) => {
+  const validate = (content:string, selected:CsvMapping) => {
+    const {records,errors} = parseCsvToRecords(content, selected);
+    setErrorMsg(errors.length ? errors.slice(0,4).join(' · ') + (errors.length>4 ? ` · ${errors.length-4} more errors` : '') : null);
+    setPreviewData(records.length && !errors.length ? records : null);
+  };
+  const prepare = (content:string,name:string) => {
+    setPreviewData(null);
     setErrorMsg(null);
+    if (!content.trim() || content.length > 10 * 1024 * 1024) {
+      setRawCsv(''); setHeaders([]); setErrorMsg('Choose a nonempty CSV smaller than 10 MB.'); return;
+    }
+    const detected = inspectCsvMapping(content);
+    setRawCsv(content);
+    setHeaders(detected.headers);
+    setMapping(detected.mapping);
+    setPreviewFileName(name);
+    validate(content, detected.mapping);
+  };
+  const handleFileUpload = (file: File) => {
+    setPreviewData(null);
+    setRawCsv(''); setHeaders([]); setErrorMsg(null);
+    if (file.size > 10 * 1024 * 1024) { setErrorMsg('CSV exceeds 10 MB.'); return; }
     const reader = new FileReader();
-    reader.onload = (e) => {
-      const content = e.target?.result as string;
-      if (!content) {
-        setErrorMsg('The selected file appears to be empty.');
-        return;
-      }
-      const { records, errors } = parseCsvToRecords(content);
-      if (errors.length > 0 && records.length === 0) {
-        setErrorMsg(`Failed to parse CSV: ${errors[0]}`);
-        return;
-      }
-      setPreviewData(records);
-      setPreviewFileName(file.name);
-    };
+    reader.onload = () => prepare(String(reader.result ?? ''), file.name);
+    reader.onerror = () => setErrorMsg('Unable to read this CSV. Please try again.');
     reader.readAsText(file);
   };
 
@@ -69,26 +81,12 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
     }
   };
 
-  const handlePasteParse = () => {
-    setErrorMsg(null);
-    if (!pastedText.trim()) {
-      setErrorMsg('Please enter or paste CSV text first.');
-      return;
-    }
-    const { records, errors } = parseCsvToRecords(pastedText);
-    if (errors.length > 0 && records.length === 0) {
-      setErrorMsg(`Failed to parse CSV: ${errors[0]}`);
-      return;
-    }
-    setPreviewData(records);
-    setPreviewFileName('Pasted_Sales_Data.csv');
-  };
+  const handlePasteParse = () => prepare(pastedText, 'Pasted_Sales_Data.csv');
 
   const applyPreviewData = () => {
     if (previewData && previewData.length > 0) {
       onLoadNewData(previewData, previewFileName || 'Custom Sales Data.csv');
-      setPreviewData(null);
-      onClose();
+      close();
     }
   };
 
@@ -104,7 +102,7 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div role="dialog" aria-modal="true" aria-label="CSV import" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Header */}
@@ -119,7 +117,8 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={close}
+            aria-label="Close CSV import"
             className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
           >
             <X className="w-5 h-5" />
@@ -167,7 +166,7 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
         <div className="p-5 overflow-y-auto flex-1 space-y-4">
           
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-950/50 border border-rose-800/60 text-xs text-rose-300 flex items-center gap-2">
+            <div role="alert" className="p-3 rounded-xl bg-rose-950/50 border border-rose-800/60 text-xs text-rose-300 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -176,7 +175,7 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
           {activeTab === 'upload' && (
             <div className="space-y-4">
               {/* Dropzone */}
-              <div
+              <div role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInputRef.current?.click();}}}
                 onDragOver={e => e.preventDefault()}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
@@ -277,6 +276,19 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
             </div>
           )}
 
+          {rawCsv && headers.length > 0 && <div className="rounded-xl border border-slate-700 p-3 space-y-3">
+            <h4 className="font-semibold text-sm text-white">Map columns</h4>
+            <p className="text-xs text-slate-300">Confirm the automatically detected columns. Dates must use YYYY-MM-DD. Map total direct costs (not unit cost). Missing cost and operating expense values use 55% and 16% revenue estimates respectively.</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {(Object.keys(csvMappingFields) as Array<keyof typeof csvMappingFields>).map(field=><label key={field} className="grid gap-1 text-xs text-slate-300">
+                {{orderDate:'Order date',sales:'Revenue',quantity:'Quantity',unitPrice:'Unit price',cost:'Direct costs',operatingExpenses:'Operating expenses'}[field]}
+                <select className="bg-slate-950 text-white border border-slate-700 p-2 rounded-md" value={mapping[field]??''} onChange={e=>{setMapping(previous=>({...previous,[field]:e.target.value}));setPreviewData(null);}}>
+                  <option value="">Not mapped</option>{headers.map((header,i)=><option key={i} value={header}>{header}</option>)}
+                </select>
+              </label>)}
+            </div>
+            <button type="button" className="rounded-lg bg-indigo-600 text-white px-3 py-2 text-xs font-semibold" onClick={()=>validate(rawCsv,mapping)}>Validate and preview</button>
+          </div>}
           {/* Preview Section */}
           {previewData && (
             <div className="mt-4 p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30 space-y-3">
@@ -288,8 +300,9 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
                 <span className="text-xs text-indigo-300">{previewFileName}</span>
               </div>
               <p className="text-xs text-slate-300">
-                Ready to replace current dashboard metrics with your newly uploaded records.
+                Review the first five rows before replacing the current dashboard.
               </p>
+              <div className="overflow-x-auto"><table className="w-full text-xs text-left text-slate-200"><thead><tr><th>Date</th><th>Order</th><th>Revenue</th><th>Cost</th></tr></thead><tbody>{previewData.slice(0,5).map((r,i)=><tr key={i} className="border-t border-slate-700"><td className="py-2">{r.orderDate}</td><td>{r.orderId}</td><td>{formatCurrency(r.sales)}</td><td>{formatCurrency(r.cogs)}</td></tr>)}</tbody></table></div>
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
@@ -315,7 +328,7 @@ export const DataUploadModal: React.FC<DataUploadModalProps> = ({
         <div className="p-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400">
           <span>RFC-4180 Compliant CSV parser</span>
           <button
-            onClick={onClose}
+            onClick={close}
             className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
           >
             Close

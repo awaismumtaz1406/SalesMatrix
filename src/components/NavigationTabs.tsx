@@ -35,27 +35,29 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({
 
   return (
     <div className="mb-6">
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none border-b border-slate-800/80">
+      <nav aria-label="Dashboard views" className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none border-b border-slate-200">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = currentView === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => onSelectView(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-indigo-700 focus-visible:outline-offset-[-2px] ${
                 isActive
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
               }`}
               title={tab.description}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+              <Icon aria-hidden="true" className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-600'}`} />
               <span>{tab.label}</span>
             </button>
           );
         })}
-      </div>
+      </nav>
     </div>
   );
 };
