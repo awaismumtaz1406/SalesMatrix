@@ -53,3 +53,9 @@ New drilldown commit has not yet been tested. No production release is claimed. 
 
 - Push CI [50641088597](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50641088597) completed successfully at `50001b7`, which asserts skip-link keyboard focus transfer, regional drilldown/reset, mobile document overflow and nine-view navigation.
 - This is browser smoke coverage, not a full accessibility audit. Distributed quotas and real authenticated workflow QA remain open. PR #1 remains draft; production has not been released from this branch.
+
+## 2026-12-21 mobile keyboard gate
+
+- Push CI [50679075626](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50679075626) succeeded at `d5202f5`; matching Vercel preview is READY (`sales-matrix-emx3dd2go-awais-mumtaz.vercel.app`).
+- `450c1f4` adds mobile viewport keyboard navigation and single-selection assertions. New CI pending; preview readiness is not production smoke verification.
+- Distributed quotas, authenticated workflow QA and comprehensive accessibility verification remain open. PR stays draft.
