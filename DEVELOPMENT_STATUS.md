@@ -1,17 +1,31 @@
 # SalesMatrix release tracker
 
-Updated 2026-12-18. PR [#1](https://github.com/awaismumtaz1406/SalesMatrix/pull/1) remains draft.
+Updated 2026-12-21. PR [#1](https://github.com/awaismumtaz1406/SalesMatrix/pull/1) merged into main at `61c61778`; the existing production alias [sales-matrix-pi.vercel.app](https://sales-matrix-pi.vercel.app/) serves the release.
 
-Previously recorded milestones 1–5: audit, feature branch, financial correctness, executive overview, regression tests. Push CI for authentication commit `eeb27a9` succeeded ([run 50188744101](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50188744101)).
+| Milestone | Status |
+| --- | --- |
+| 1. Repository audit | Complete |
+| 2. Feature branch and PR | Complete |
+| 3. Financial correctness | Complete; regression-tested |
+| 4. Executive overview | Complete |
+| 5. Regression suite | Complete |
+| 6. Redesigned dashboard UI | Complete; desktop and mobile browser smoke passed; not a full WCAG audit |
+| 7. Advanced analytics | Complete; shared filters, drilldowns, what-if, CSV mapping, baseline forecast with backtest |
+| 8. Backend security and API routing | Core implementation complete; distributed quotas and real authenticated integration verification remain follow-ups |
+| 9. QA and CI | Core checks complete; authenticated end-to-end QA remains unverified |
+| 10. Merge | Complete |
+| 11. Production deploy | Complete; existing alias and API smoke verified |
 
-- [ ] 6. Finish consistent accessible light UI and browser review.
-- [ ] 7. Advanced analytics: leading-segment quick drilldowns added in `501a4ba`; verify keyboard and filter behavior. Chart cross-filtering, what-if, CSV mapping and forecasting require verification.
-- [ ] 8. Verify backend authorization, input validation and Vercel API routing.
-- [ ] 9. Verify CI, build, accessibility and functional smoke tests at final head.
-- [ ] 10. Merge only after release gates pass.
-- [ ] 11. Verify production deployment commit, readiness and smoke tests.
+## Release evidence (2026-12-21)
 
-New drilldown commit has not yet been tested. No production release is claimed. Do not bypass failing checks or expose secrets.
+- Feature head `69545501`, [CI run 50697961829](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50697961829): lint, all regression tests, production build and Chromium smoke passed.
+- Preview homepage and API health: HTTP 200.
+- Merged commit `61c61778`, [main CI run 50853154552](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50853154552): success.
+- Vercel production deployment `dpl_6wXzTRcFHR51inHPnYHRpcjEMjrh` READY; existing domain resolved to the merged commit. Homepage HTTP 200, /api/health HTTP 200 JSON. Error/fatal runtime log query returned no records in the 30-minute window.
+- Supabase and Gemini variable names are configured for Production and Preview. No secret values retrieved or exposed. Actual sign-in, private dashboard persistence and authenticated Gemini generation have not been validated with a real test account.
+- Do not reopen or change the merged feature branch. Any follow-up fixes should begin from main on a new feature branch and pass CI. Do not claim comprehensive security/accessibility audits or distributed rate limiting without evidence.
+
+## Historical development notes
 
 ## 2026-12-19 security verification
 
