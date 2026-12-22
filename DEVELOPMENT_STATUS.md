@@ -73,3 +73,9 @@ Updated 2026-12-21. PR [#1](https://github.com/awaismumtaz1406/SalesMatrix/pull/
 - Push CI [50679075626](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50679075626) succeeded at `d5202f5`; matching Vercel preview is READY (`sales-matrix-emx3dd2go-awais-mumtaz.vercel.app`).
 - `450c1f4` adds mobile viewport keyboard navigation and single-selection assertions. New CI pending; preview readiness is not production smoke verification.
 - Distributed quotas, authenticated workflow QA and comprehensive accessibility verification remain open. PR stays draft.
+
+## 2026-12-22 accessibility release verification
+
+- PR [#2](https://github.com/awaismumtaz1406/SalesMatrix/pull/2) merged at `38baeb83f2a25e232cfb654606a7f3102701569d`. Post-merge [CI run 50940566249](https://github.com/awaismumtaz1406/SalesMatrix/actions/runs/50940566249) succeeded.
+- Production deployment `dpl_BRxuqXS8d6uDGadBqJm3FhcyQPXM` READY, existing alias resolves to that exact merge commit. Fresh homepage and /api/health checks both HTTP 200 on December 22; health JSON status ok. Sequential keyboard navigation regression is released.
+- Remaining: real authorized test account for sign-in, CSV persistence, saved dashboards and Gemini; comprehensive accessibility QA; shared atomic quota store. Vercel WAF counters are regional (https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting), not a strict global quota. No protection or infrastructure changes made. Overall 9/11 fully verified.
