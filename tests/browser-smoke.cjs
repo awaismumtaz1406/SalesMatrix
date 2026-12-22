@@ -35,6 +35,12 @@ const assert = require('node:assert/strict');
     const labels = await tabs.allTextContents();
     assert.equal(new Set(labels.map(label => label.trim())).size, 9);
     assert.ok(labels.every(label => label.trim().length > 0));
+    for (let i = 0; i < labels.length; i++) {
+      const name = labels[i].trim().replace(/\s+/g, ' ');
+      const named = nav.getByRole('button', {name, exact:true});
+      assert.equal(await named.count(), 1, `Expected unique accessible navigation name: ${name}`);
+      assert.ok(await tabs.nth(i).and(named).count(), `Accessible name must match visible label: ${name}`);
+    }
     assert.equal(await nav.locator('[aria-pressed="true"]').count(), 1);
     for (let i=0;i<9;i++) {
       const tab=tabs.nth(i);
